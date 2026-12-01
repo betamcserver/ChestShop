@@ -70,6 +70,38 @@ public final class UUIDCache {
         jsonData.addProperty(uuid.toString(), username);
     }
 
+    /**
+     * Updates the cached username of the given player and removes the stale
+     * mapping of the old username.
+     *
+     * @return {@code true} if the player is cached and the username changed
+     */
+    public static boolean rename(UUID uuid, String newUsername) {
+        String oldUsername = lookupNameByUuid.get(uuid);
+        if (oldUsername == null || newUsername == null || oldUsername.equals(newUsername)) return false;
+
+        lookupUuidByName.remove(oldUsername, uuid);
+        put(uuid, newUsername);
+        return true;
+    }
+
+    public static boolean contains(UUID uuid) {
+        return uuid != null && lookupNameByUuid.containsKey(uuid);
+    }
+
+    /**
+     * Moves the cached username of {@code oldUuid} to {@code newUuid}. The
+     * caller must make sure that nothing is cached for {@code newUuid}.
+     */
+    public static void rekey(UUID oldUuid, UUID newUuid) {
+        String username = lookupNameByUuid.remove(oldUuid);
+        if (username == null) return;
+
+        jsonData.remove(oldUuid.toString());
+        lookupUuidByName.remove(username, oldUuid);
+        put(newUuid, username);
+    }
+
     public static UUID lookupUUID(String username) {
         return username != null ? lookupUuidByName.get(username) : null;
     }

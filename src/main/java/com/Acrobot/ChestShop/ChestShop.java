@@ -65,6 +65,9 @@ public class ChestShop extends JavaPlugin {
         // Initialize shop mappings
         Shops.initialize();
 
+        // Migrate the UUID cache and shop mappings when a player's name or UUID changes
+        pm.registerEvents(new ProfileMigrationListener(this), this);
+
         if (Config.getBoolean(Property.LOG_TO_DATABASE) || Config.getBoolean(Property.GENERATE_STATISTICS_PAGE)) setupDB();
         if (Config.getBoolean(Property.GENERATE_STATISTICS_PAGE)) scheduleTask(new Generator(), 300L, (long) Config.getDouble(Property.STATISTICS_PAGE_GENERATION_INTERVAL) * 20L);
         if (Config.getBoolean(Property.LOG_TO_FILE)) scheduleTask(new FileWriterQueue(), 201L, 201L);

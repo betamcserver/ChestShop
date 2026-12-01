@@ -6,6 +6,7 @@ import com.Acrobot.ChestShop.Utils.uSign;
 import com.google.gson.*;
 import net.minecraft.server.Packet130UpdateSign;
 import org.bukkit.Bukkit;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.Sign;
 
@@ -89,19 +90,45 @@ public final class Shops {
     public static void updateUsername(UUID uuid, String newUsername) {
         if (lookupShopsByUuid.get(uuid) == null) return;
         uLongName.saveName(newUsername);
+        String signName = uLongName.stripName(newUsername);
 
         lookupShopsByUuid.get(uuid).forEach(it -> {
-            Block block = Bukkit.getWorld(it.world).getBlockAt(it.x, it.y, it.z);
+            World world = Bukkit.getWorld(it.world);
+            if (world == null)
+                return;
+
+            Block block = world.getBlockAt(it.x, it.y, it.z);
             if (!uSign.isSign(block) || !uSign.isValid((Sign) block.getState()))
                 return;
 
             Sign sign = (Sign) block.getState();
-            sign.setLine(0, newUsername);
+            sign.setLine(0, signName);
+            sign.update(); // Marks the chunk as modified, so the sign is saved
 
             Arrays.stream(Bukkit.getOnlinePlayers()).forEach(player ->
                     player.getConnection().sendPacket(new Packet130UpdateSign(it.x, it.y, it.z, sign.getLines()))
             );
         });
+    }
+
+    public static boolean hasShops(UUID uuid) {
+        HashSet<ShopLocation> shops = lookupShopsByUuid.get(uuid);
+        return shops != null && !shops.isEmpty();
+    }
+
+    /**
+     * Moves all shops of {@code oldUuid} to {@code newUuid}. The caller must
+     * make sure that {@code newUuid} owns no shops.
+     */
+    public static void rekey(UUID oldUuid, UUID newUuid) {
+        HashSet<ShopLocation> shops = lookupShopsByUuid.remove(oldUuid);
+        if (shops == null) return;
+
+        lookupShopsByUuid.put(newUuid, shops);
+        for (ShopLocation shop : shops) {
+            lookupUuidByShop.put(shop, newUuid);
+            jsonData.addProperty(shop.toString(), newUuid.toString());
+        }
     }
 
     public UUID lookupUUID(ShopLocation shopLocation) {
