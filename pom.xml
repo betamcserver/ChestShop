@@ -6,7 +6,7 @@
 
     <groupId>com.Acrobot.ChestShop</groupId>
     <artifactId>ChestShop</artifactId>
-    <version>3.21</version>
+    <version>3.22</version>
 
     <properties>
         <java.version>25</java.version>
